@@ -84,6 +84,8 @@ Aliases are limited to a simple list of words, with no operators.  They replace 
 | `tail [-n count] [file...]` | Print the last 10 (or `count`) lines.  `-n +3` prints from line 3 on |
 | `sort [-fnru] [file...]` | Sort lines.  `-f` ignores case, `-n` compares leading numbers, `-r` reverses, `-u` drops repeated lines |
 | `wc [-lwc] [file...]` | Count lines, words, and characters (all three by default) |
+| `grep [-cilnvx] [-o template] pattern [file...]` | Print lines matching a pattern (see below).  `-c` count, `-i` ignore case, `-l` file names only, `-n` line numbers, `-v` non-matching lines, `-x` whole lines only, `-o` print the filled-in template for each match |
+| `replace [-1iwx] pattern template [file...]` | Replace each match with the filled-in template; other lines pass through.  `-1` first match per line only, `-w` write back to the files |
 | `clear` | Clear the screen |
 | `edit [file]` | Open the Mini Micro code editor on `file`, or on the current program |
 | `run [file]` | Run `file`, or the current program.  It replaces mash, so when it ends you're at the MiniScript prompt |
@@ -95,6 +97,21 @@ Aliases are limited to a simple list of words, with no operators.  They replace 
 | `rm [-rf] path...` | Remove files.  `-r` removes directories recursively, `-f` ignores missing paths |
 
 Commands that read text take stdin when given no files, or a file named `-`.  `head -5` is short for `head -n 5` (likewise `tail -5` and `tail +5`).  With several files, `head` and `tail` put a `==> name <==` header before each, and `wc` adds a total.  `sort` compares by character code, so `B` sorts before `a` (as with `LC_ALL=C`).  `wc -c` counts a line break after every line.
+
+### Patterns (`grep` and `replace`)
+
+`grep` and `replace` use field patterns instead of regular expressions: literal text with fields in braces (just like the `match` and `fill` methods from `stringUtil`).  A field matches any run of characters, possibly none.
+
+- `{}` is an unnamed field; `{name}` captures its text under that name, for use in a template.
+- A name used twice must match the same text both times, and then can't be empty: `grep '{w} {w}'` finds doubled words.
+- `{{` and `}}` are a literal `{` and `}`.
+- A pattern can match anywhere in a line (so `foo{}.txt` is like the glob `*foo*.txt*`), unless you use `-x`.  A pattern with no fields just finds that text.
+- A field at the start of the pattern starts where the line does, if it can; one at the end runs to the end of the line; others match as little as they can.  So `{name}.{ext}` on `a.b.c` gives `a` and `b.c`.
+- In a template, `{name}` becomes that field's text, `{{` and `}}` become `{` and `}`, and anything else is copied as it is.
+
+For example, `grep -o '{v}: {n}' '{n} = {v}' f` prints each assignment in `f` backwards, and `replace -x '{last}, {first}' '{first} {last}' names` swaps names around.  Quote patterns, since mash globs unquoted `*`, `?`, and `[` and breaks arguments on spaces.  `grep` exits with 0 if it found a line, 1 if not, or 2 on an error.
+
+### Other Details
 
 `edit`, `run`, and `view` pass straight through to Mini Micro's functions of the same names (so `edit` and `run` add `.ms` to a file name as needed), and work only in Mini Micro.
 
@@ -120,6 +137,7 @@ end function
 - `parseOptions(args, spec, usage)` parses options getopt-style (see below).
 - `mash/.fileUtil.ms` has shared helpers (`absPath`, `baseName`, `joinPath`, `isDir`, `isWithin`, `pathPrefixes`, `errorText`, and `inputLines` for reading a file operand or stdin).  To call them directly, put this line at the top of your command:
   `import ".fileUtil"; for kv in locals[".fileUtil"]; locals[kv.key] = @kv.value; end for`
+- `mash/.pattern.ms` has field patterns: `Pattern.Make(text, ignoreCase, wholeLine)` (which returns an error message for a bad pattern), with methods `matches`, `find`, `findAll`, and `replace`; and `fill(template, fields)`.  Import it the same way.
 
 ### Options
 
