@@ -59,6 +59,7 @@ Run `mash.ms` from `/usr`, e.g. `cd "/usr"; run "mash"`.  Type `exit` to quit.
 | Command | Description |
 |---|---|
 | `cd [dir]` | Change directory (default `$HOME`) |
+| `pwd` | Print the current directory |
 | `exit [n]` | Exit mash, with status `n` (default: last status) |
 | `set` | List variables |
 | `set name [value...]` | Set a variable (the words joined with spaces) |
@@ -78,6 +79,12 @@ Aliases are limited to a simple list of words, with no operators.  They replace 
 | `echo [-n] args...` | Print arguments; `-n` omits the line break |
 | `cat [file...]` | Print files, or stdin when no files (or `-`) are given |
 | `ls [-la1] [path...]` | List files.  `-l` long format, `-a` show hidden files, `-1` one per line (the default when piped) |
+| `mkdir [-p] dir...` | Make directories.  `-p` makes missing parents too, and allows existing directories |
+| `cp [-rn] src... dest` | Copy files.  `-r` copies directories recursively, `-n` never overwrites |
+| `mv [-n] src... dest` | Move or rename files and directories.  `-n` never overwrites |
+| `rm [-rf] path...` | Remove files.  `-r` removes directories recursively, `-f` ignores missing paths |
+
+With `cp` and `mv`, a `dest` that is an existing directory receives each `src` under its own name; with more than one `src`, it must be a directory.  An existing file at the destination is replaced without asking, unless you use `-n`: then anything already there is skipped silently (but `cp -rn` still copies new files into existing directories).  `rm` refuses to remove `.`, `..`, or a disk root such as `/usr`.
 
 Other commands are MiniScript files in the directories of `env.mashPaths` (by default `/usr/mash`, then `/sys/mash`).  A name containing `/` is run as a path, with `.ms` added if needed.  A command not found gives status 127.
 
@@ -96,6 +103,27 @@ end function
 - `ctx.stdin` is a list of input lines, or `null` when nothing is piped or redirected.
 - `ctx.stdoutIsTerminal` is true when output goes straight to the screen.
 - `ctx.shell` gives access to the shell's state.
+- `parseOptions(args, spec, usage)` parses options getopt-style (see below).
+- `mash/.fileUtil.ms` has shared path helpers (`absPath`, `baseName`, `joinPath`, `isDir`, `isWithin`, `pathPrefixes`, `errorText`).  To call them directly, put this line at the top of your command:
+  `import ".fileUtil"; for kv in locals[".fileUtil"]; locals[kv.key] = @kv.value; end for`
+
+### Options
+
+```miniscript
+main = function(args, ctx)
+	opts = parseOptions(args, "rn:", "mycmd [-r] [-n count] file...")
+	if opts == null then return 2   // error and usage already printed
+	if opts.r then ...              // 0 if absent, 1 for -r, 2 for -rr...
+	count = opts.n                  // a string, or null if not given
+	for f in opts.args ...          // the operands
+end function
+```
+
+- `spec` lists the option letters; a letter followed by `:` takes a value.
+- `-r -n 5`, `-rn5`, and `-rn 5` all work.  Options and operands may be mixed (`mycmd a.txt -r`), and a repeated option's last value wins.  A repeated flag counts up, so `-vv` (or `-v -v`) makes `opts.v` 2.
+- `--` ends the options, and a lone `-` is an operand.  Start `spec` with `+` to end the options at the first operand instead.
+- Every letter in `spec` has an entry in the result, so `opts.r` is safe to test.  (Use `opts["1"]` for a digit.)
+- On an unknown option, a missing value, or any `--long` option, it prints an error (prefixed with the command name) and the usage line to stderr, and returns `null`.
 - A runtime error in a command stops mash itself.
 
 ## Not supported (yet)

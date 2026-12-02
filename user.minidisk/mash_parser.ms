@@ -510,7 +510,7 @@ runUnitTests = function
 	assertEqual [r.startPos, r.endPos], [4, 4]
 
 	if errorCount == 0 then
-		print "All tests passed.  Huzzah!"
+		print "All tests passed."
 	else
 		print errorCount + " error" + "s" * (errorCount!=1) + " found."
 	end if

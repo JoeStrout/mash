@@ -17,8 +17,15 @@
 //
 // Before calling main, mash replaces the module's print function with one
 // that writes to the command's stdout, and adds a printErr function that
-// writes to its stderr.  (These are also available as ctx.print and
-// ctx.printErr, e.g. for use by helper libraries.)  ctx.stdin is a list
+// writes to its stderr, and a parseOptions function for parsing command-
+// line options (see parseOptionsCore below):
+//
+//   opts = parseOptions(args, "rn:", "mycmd [-r] [-n count] file ...")
+//   if opts == null then return 2   // (error and usage already reported)
+//   if opts.r then ...              // and opts.n, opts.args (the operands)
+//
+// (These are also available as ctx.print, ctx.printErr, and
+// ctx.parseOptions, e.g. for use by helper libraries.)  ctx.stdin is a list
 // of input lines, or null when input is not redirected or piped.
 // ctx.stdoutIsTerminal is true when output goes directly to the screen
 // (rather than to a pipe or file), e.g. to choose between columns and
@@ -132,6 +139,96 @@ makePrinter = function(stream)
 	return @f
 end function
 
+//----------------------------------------------------------------------
+// Option parsing, getopt-style.  The spec lists the option letters a
+// command accepts; a letter followed by ":" takes a value.  For example,
+// with spec "rfn:", these are all equivalent:
+//   -r -f -n 5 x      -rf -n5 x      x -rfn 5      -fr x -n 5
+// Options and operands may be mixed (GNU-style); "--" ends the options,
+// and a lone "-" is an operand.  If the spec starts with "+", options end
+// at the first operand instead (e.g. for a command that passes the rest
+// of its arguments on to another program).
+//
+// The result is a map with an entry for every letter in the spec.  For a
+// flag, it's the number of times the flag was given: 0 (false) if absent,
+// 1 (true) if given once, and more for e.g. -vv.  For an option that takes
+// a value, it's the value (a string), or null if absent; if given more
+// than once, the last value wins.
+// The operands are in the result's "args" entry, as a list.
+
+parseOptionsCore = function(args, spec)
+	"Parse args according to a getopt-style spec; return an options map, or an error string."
+	stopAtOperand = (spec != "" and spec[0] == "+")
+	if stopAtOperand then spec = spec[1:]
+	opts = {"args": []}
+	takesValue = {}
+	i = 0
+	while i < spec.len
+		c = spec[i]
+		if i + 1 < spec.len and spec[i+1] == ":" then
+			takesValue[c] = true
+			opts[c] = null
+			i += 2
+		else
+			opts[c] = 0
+			i += 1
+		end if
+	end while
+
+	i = 0
+	while i < args.len
+		arg = args[i]
+		i += 1
+		if arg == "--" then
+			opts.args += args[i:]
+			break
+		end if
+		if arg.len < 2 or arg[0] != "-" then
+			if stopAtOperand then
+				opts.args += args[i-1:]
+				break
+			end if
+			opts.args.push arg
+			continue
+		end if
+		if arg[1] == "-" then return "unrecognized option '" + arg + "'"
+		j = 1
+		while j < arg.len
+			c = arg[j]
+			if not opts.hasIndex(c) then return "invalid option -- '" + c + "'"
+			if takesValue.hasIndex(c) then
+				// the value is the rest of this argument, or else the next one
+				if j + 1 < arg.len then
+					opts[c] = arg[j+1:]
+				else if i < args.len then
+					opts[c] = args[i]
+					i += 1
+				else
+					return "option requires an argument -- '" + c + "'"
+				end if
+				break
+			end if
+			opts[c] += 1
+			j += 1
+		end while
+	end while
+	return opts
+end function
+
+makeOptionParser = function(ctx)
+	"Return a parseOptions function for the given command Context."
+	core = @parseOptionsCore
+	f = function(args, spec, usage=null)
+		// Return an options map; or report an error and return null.
+		result = core(args, spec)
+		if result isa map then return result
+		ctx.printErr ctx.name + ": " + result
+		if usage then ctx.printErr "usage: " + usage
+		return null
+	end function
+	return @f
+end function
+
 // Context: passed to each command (as ctx), giving it access to its
 // streams and to the shell.
 Context = {}
@@ -146,6 +243,7 @@ Context.Make = function(shell, name, args, io)
 	noob.stdoutIsTerminal = io.stdout isa TerminalOut
 	noob.print = makePrinter(io.stdout)
 	noob.printErr = makePrinter(io.stderr)
+	noob.parseOptions = makeOptionParser(noob)
 	return noob
 end function
 
@@ -300,6 +398,12 @@ builtins.cd = function(shell, args, ctx)
 		return 1
 	end if
 	shell.setDir dir
+	return 0
+end function
+
+builtins.pwd = function(shell, args, ctx)
+	"Print the current working directory."
+	ctx.print shell.curDir
 	return 0
 end function
 
@@ -528,6 +632,11 @@ Shell.isDir = function(path)
 	"Return whether path refers to an existing directory."
 	info = file.info(path)
 	return info isa map and info.isDirectory
+end function
+
+Shell.curDir = function
+	"Return the current working directory."
+	return file.curdir
 end function
 
 Shell.setDir = function(path)
@@ -825,6 +934,7 @@ Shell.invoke = function(name, args, io)
 		end if
 		module.print = @ctx.print
 		module.printErr = @ctx.printErr
+		module.parseOptions = @ctx.parseOptions
 		status = module.main(args, ctx)
 	end if
 	if status == null then status = 0
@@ -835,7 +945,7 @@ end function
 
 Shell.prompt = function
 	"Return the prompt to show for a new command."
-	return file.curdir + "$ "
+	return self.curDir + "$ "
 end function
 
 // Read commands and execute them until exit.  Incomplete input (e.g. an
@@ -874,6 +984,7 @@ runUnitTests = function
 	IO = outer.IO
 	TerminalOut = outer.TerminalOut
 	compileGlob = @outer.compileGlob
+	parseOptionsCore = @outer.parseOptionsCore
 	LF = outer.LF
 
 	errorCount = 0
@@ -971,6 +1082,14 @@ runUnitTests = function
 		return ctx.stdoutIsTerminal
 	end function
 	addCommand "tty", @f
+	f = function(args, ctx)
+		// uses the parseOptions function injected into its module
+		invoked.push "opts"
+		opts = self.parseOptions(args, "ab:", "opts [-a] [-b val] arg ...")
+		if opts == null then return 2
+		ctx.print [opts.a, opts.b, opts.args]
+	end function
+	addCommand "opts", @f
 	commands.nomain = {}
 
 	// A Shell with fake commands and an in-memory file system
@@ -1012,6 +1131,9 @@ runUnitTests = function
 	end function
 	TestShell.setDir = function(path)
 		self.cwd = path
+	end function
+	TestShell.curDir = function
+		return self.cwd
 	end function
 
 	sh = null
@@ -1230,6 +1352,46 @@ runUnitTests = function
 	r = run("nomain")
 	assertEqual [r.status, r.err], [126, ["mash: nomain: no main function in /fake/nomain.ms"]]
 
+	// Option parsing
+	p = function(args, spec)
+		"Return the parsed options as [flags/values sorted by key..., operands], or the error."
+		r = parseOptionsCore(args, spec)
+		if r isa string then return r
+		keys = r.indexes
+		keys.sort
+		result = []
+		for k in keys
+			if k == "args" then continue
+			if r[k] == null then result.push k + "=null" else result.push k + "=" + r[k]
+		end for
+		result.push r.args
+		return result
+	end function
+	assertEqual p([], ""), [[]]
+	assertEqual p(["x", "y"], ""), [["x", "y"]]
+	assertEqual p([], "rfn:"), ["f=0", "n=null", "r=0", []]
+	assertEqual p(["-r", "-f", "-n", "5", "x"], "rfn:"), ["f=1", "n=5", "r=1", ["x"]]
+	assertEqual p(["-rf", "-n5", "x"], "rfn:"), ["f=1", "n=5", "r=1", ["x"]]
+	assertEqual p(["x", "-rfn", "5"], "rfn:"), ["f=1", "n=5", "r=1", ["x"]]
+	assertEqual p(["-n", "-r", "-n", "7"], "rn:"), ["n=7", "r=0", []]	// -r is n's value; last wins
+	assertEqual p(["-n", ""], "n:"), ["n=", []]
+	assertEqual p(["-", "a", "--", "-r", "--"], "r"), ["r=0", ["-", "a", "-r", "--"]]
+	assertEqual p(["-r", "a", "-f"], "rf"), ["f=1", "r=1", ["a"]]
+	assertEqual p(["-r", "a", "-f"], "+rf"), ["f=0", "r=1", ["a", "-f"]]
+	assertEqual p(["--", "-f"], "+rf"), ["f=0", "r=0", ["-f"]]
+	assertEqual p(["-1l"], "l1"), ["1=1", "l=1", []]
+	assertEqual p(["-vv", "x", "-rv"], "rv"), ["r=1", "v=3", ["x"]]
+	assertEqual p(["-rx"], "rf"), "invalid option -- 'x'"
+	assertEqual p(["-r", "-n"], "rn:"), "option requires an argument -- 'n'"
+	assertEqual p(["--help"], "r"), "unrecognized option '--help'"
+	assertEqual p(["-:"], "n:"), "invalid option -- ':'"
+	reset
+	assertEqual run("opts x -ab 5 y").out, ["[1, ""5"", [""x"", ""y""]]"]
+	assertEqual run("opts -aa").out, ["[2, null, []]"]
+	r = run("opts -c")
+	assertEqual [r.status, r.out], [2, []]
+	assertEqual r.err, ["opts: invalid option -- 'c'", "usage: opts [-a] [-b val] arg ..."]
+
 	// Built-ins
 	reset
 	assertEqual run("set x 5; args $x").out, ["5"]
@@ -1250,6 +1412,8 @@ runUnitTests = function
 	r = run("cd /nonexistent")
 	assertEqual [r.status, r.err, sh.cwd], [1, ["cd: /nonexistent: No such directory"], "/usr"]
 	assertEqual run("cd a b").status, 1
+	run "cd /sys"
+	assertEqual run("pwd").out, ["/sys"]
 	reset
 	r = run("echo a; exit 3; echo b")
 	assertEqual [r.status, r.out, sh.done, sh.exitStatus], [3, ["a"], true, 3]
@@ -1301,7 +1465,7 @@ runUnitTests = function
 	assertEqual run("which which").out, ["which: mash built-in"]
 
 	if errorCount == 0 then
-		print "All tests passed.  Huzzah!"
+		print "All tests passed."
 	else
 		print errorCount + " error" + "s" * (errorCount!=1) + " found."
 	end if
