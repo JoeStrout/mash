@@ -44,6 +44,7 @@ Run `mash.ms` from `/usr`, e.g. `cd "/usr"; run "mash"`.  Type `exit` to quit.
 - `$findFile` (Mini Micro only): pops up the file dialog, and expands to the absolute path of the file you select, e.g. `view $findFile`.  Cancel stops the command, with status 1.  Each use pops up its own dialog, when that command runs (so `cp $findFile $findFile` asks twice).
 - `$?` and `$findFile` are special variables: they can't be set, and `set` doesn't list them.
 - `~` at the start of a word (alone or before `/`): `$HOME`, which is `/usr` by default.
+- `$OLDPWD`: the previous directory, set by `cd`, `pushd`, and `popd` (and used by `cd -`).
 - **No word splitting.**  `$x` is always exactly one argument, even when unquoted, whatever it contains (spaces, `;`, `*`, ...).
 - Set variables with `set name value...`, not `name=value`.
 
@@ -61,6 +62,7 @@ Run `mash.ms` from `/usr`, e.g. `cd "/usr"; run "mash"`.  Type `exit` to quit.
 | Command | Description |
 |---|---|
 | `cd [dir]` | Change directory (default `$HOME`) |
+| `cd -` | Go back to the previous directory (`$OLDPWD`), and print it |
 | `pwd` | Print the current directory |
 | `exit [n]` | Exit mash, with status `n` (default: last status) |
 | `set` | List variables |
@@ -95,9 +97,12 @@ Aliases are limited to a simple list of words, with no operators.  They replace 
 | `cp [-rn] src... dest` | Copy files.  `-r` copies directories recursively, `-n` never overwrites |
 | `mv [-n] src... dest` | Move or rename files and directories.  `-n` never overwrites |
 | `rm [-rf] path...` | Remove files.  `-r` removes directories recursively, `-f` ignores missing paths |
+| `pushd [dir]` | Save the current directory on the directory stack, and change to `dir`.  With no `dir`, swap the current directory with the top of the stack |
+| `popd` | Change to the directory on top of the stack, and remove it |
+| `dirs` | Print the current directory, then the stack (most recent first) |
 | `find [path...] [expression]` | List the files and directories under each path (default `.`) that match the expression (see below) |
 
-Commands that read text take stdin when given no files, or a file named `-`.  `head -5` is short for `head -n 5` (likewise `tail -5` and `tail +5`).  With several files, `head` and `tail` put a `==> name <==` header before each, and `wc` adds a total.  `sort` compares by character code, so `B` sorts before `a` (as with `LC_ALL=C`).  `wc -c` counts a line break after every line.
+Commands that read text take stdin when given no files, or a file named `-`.  `head -5` is short for `head -n 5` (likewise `tail -5` and `tail +5`).  With several files, `head` and `tail` put a `==> name <==` header before each, and `wc` adds a total.  `sort` compares by character code, so `B` sorts before `a` (as with `LC_ALL=C`).  `wc -c` counts a line break after every line.  `pushd` and `popd` print the stack afterwards, like `dirs`; the stack is kept in `env.dirStack`, so it survives quitting and restarting mash.
 
 ### Patterns (`grep` and `replace`)
 

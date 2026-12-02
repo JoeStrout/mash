@@ -386,18 +386,31 @@ end function
 // Each is called as f(shell, args, ctx), and returns an exit status.
 builtins = {}
 
+// cd - goes back to the previous directory ($OLDPWD), and prints it.
 builtins.cd = function(shell, args, ctx)
-	"Change the current directory (default: $HOME)."
+	"Change the current directory (default: $HOME; - for the previous one)."
 	if args.len > 1 then
 		ctx.printErr "cd: too many arguments"
 		return 1
 	end if
-	if args then dir = args[0] else dir = shell.getVar("HOME")
-	if not shell.isDir(dir) then
-		ctx.printErr "cd: " + dir + ": No such directory"
+	back = args and args[0] == "-"
+	if back then
+		dir = shell.getVar("OLDPWD")
+		if not dir then
+			ctx.printErr "cd: OLDPWD not set"
+			return 1
+		end if
+	else if args then
+		dir = args[0]
+	else
+		dir = shell.getVar("HOME")
+	end if
+	err = shell.changeDir(dir)
+	if err then
+		ctx.printErr "cd: " + err
 		return 1
 	end if
-	shell.setDir dir
+	if back then ctx.print shell.curDir
 	return 0
 end function
 
@@ -646,6 +659,17 @@ end function
 Shell.setDir = function(path)
 	"Change the current working directory."
 	file.setdir path
+end function
+
+// Commands that change directory (cd, pushd, popd) should use this, so
+// that cd - can go back.
+Shell.changeDir = function(dir)
+	"Change to the given directory, saving the old one in $OLDPWD; return an error message, or null on success."
+	if not self.isDir(dir) then return dir + ": No such directory"
+	old = self.curDir
+	self.setDir dir
+	self.vars.OLDPWD = old
+	return null
 end function
 
 Shell.exists = function(path)
@@ -1452,6 +1476,15 @@ runUnitTests = function
 	assertEqual run("cd a b").status, 1
 	run "cd /sys"
 	assertEqual run("pwd").out, ["/sys"]
+	r = run("cd -")
+	assertEqual [r.status, r.out, sh.cwd, sh.vars.OLDPWD], [0, ["/usr"], "/usr", "/sys"]
+	run "cd -"
+	assertEqual sh.cwd, "/sys"
+	run "cd /nonexistent"	// a failed cd doesn't change $OLDPWD
+	assertEqual sh.vars.OLDPWD, "/usr"
+	reset
+	r = run("cd -")
+	assertEqual [r.status, r.out, r.err, sh.cwd], [1, [], ["cd: OLDPWD not set"], "/"]
 	reset
 	r = run("echo a; exit 3; echo b")
 	assertEqual [r.status, r.out, sh.done, sh.exitStatus], [3, ["a"], true, 3]
