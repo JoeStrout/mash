@@ -12,28 +12,6 @@
 SCREEN_WIDTH = 68
 MAX_LINE_LEN = SCREEN_WIDTH - 1
 
-parseOptions = function(args)
-	"Return a map with flags (letter -> true), paths, and error (or null)."
-	result = {"flags": {}, "paths": [], "error": null}
-	flagsDone = false
-	for arg in args
-		if flagsDone or arg.len < 2 or arg[0] != "-" then
-			result.paths.push arg
-		else if arg == "--" then
-			flagsDone = true
-		else
-			for c in arg[1:]
-				if "la1".indexOf(c) == null then
-					result.error = "invalid option -- '" + c + "'"
-					return result
-				end if
-				result.flags[c] = true
-			end for
-		end if
-	end for
-	return result
-end function
-
 displayName = function(name, info)
 	"Return the name to show for an entry: directories get a trailing slash."
 	if info.isDirectory and name[-1] != "/" then return name + "/"
@@ -118,9 +96,9 @@ listDir = function(dir, showHidden)
 	return entries
 end function
 
-printEntries = function(entries, flags, oneColumn)
-	"Print the given entries, in the format selected by flags."
-	if flags.hasIndex("l") then
+printEntries = function(entries, longFormat, oneColumn)
+	"Print the given entries, in long format, one per line, or in columns."
+	if longFormat then
 		lines = longLines(entries)
 	else
 		names = []
@@ -136,15 +114,10 @@ end function
 
 main = function(args, ctx)
 	"List the given files and directories (default: the current directory)."
-	opts = parseOptions(args)
-	if opts.error then
-		printErr "ls: " + opts.error
-		printErr "usage: ls [-la1] [path ...]"
-		return 2
-	end if
-	flags = opts.flags
-	oneColumn = flags.hasIndex("1") or not ctx.stdoutIsTerminal
-	paths = opts.paths
+	opts = parseOptions(args, "la1", "ls [-la1] [path ...]")
+	if opts == null then return 2
+	oneColumn = opts["1"] or not ctx.stdoutIsTerminal
+	paths = opts.args
 	if not paths then paths = ["."]
 
 	// Sort the paths into files and directories
@@ -166,10 +139,10 @@ main = function(args, ctx)
 	dirs.sort
 
 	// List the files, then the contents of each directory
-	if files then printEntries files, flags, oneColumn
+	if files then printEntries files, opts.l, oneColumn
 	needBlankLine = files.len > 0
 	for dir in dirs
-		entries = listDir(dir, flags.hasIndex("a"))
+		entries = listDir(dir, opts.a)
 		if entries == null then
 			printErr "ls: " + dir + ": cannot read directory"
 			status = 1
@@ -177,7 +150,7 @@ main = function(args, ctx)
 		end if
 		if needBlankLine then print
 		if paths.len > 1 then print dir + ":"
-		printEntries entries, flags, oneColumn
+		printEntries entries, opts.l, oneColumn
 		needBlankLine = true
 	end for
 	return status
@@ -198,13 +171,6 @@ runUnitTests = function
 			outer.errorCount = errorCount + 1
 		end if
 	end function
-
-	// Options
-	opts = parseOptions(["-l", "a", "", "-", "-a1", "--", "-x"])
-	assertEqual opts.flags, {"l": true, "a": true, "1": true}
-	assertEqual opts.paths, ["a", "", "-", "-x"]
-	assertEqual opts.error, null
-	assertEqual parseOptions(["-lz"]).error, "invalid option -- 'z'"
 
 	// Columns: filled top to bottom, within the line length
 	assertEqual columnize([]), []
