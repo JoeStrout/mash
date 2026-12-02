@@ -95,6 +95,7 @@ Aliases are limited to a simple list of words, with no operators.  They replace 
 | `cp [-rn] src... dest` | Copy files.  `-r` copies directories recursively, `-n` never overwrites |
 | `mv [-n] src... dest` | Move or rename files and directories.  `-n` never overwrites |
 | `rm [-rf] path...` | Remove files.  `-r` removes directories recursively, `-f` ignores missing paths |
+| `find [path...] [expression]` | List the files and directories under each path (default `.`) that match the expression (see below) |
 
 Commands that read text take stdin when given no files, or a file named `-`.  `head -5` is short for `head -n 5` (likewise `tail -5` and `tail +5`).  With several files, `head` and `tail` put a `==> name <==` header before each, and `wc` adds a total.  `sort` compares by character code, so `B` sorts before `a` (as with `LC_ALL=C`).  `wc -c` counts a line break after every line.
 
@@ -110,6 +111,21 @@ Commands that read text take stdin when given no files, or a file named `-`.  `h
 - In a template, `{name}` becomes that field's text, `{{` and `}}` become `{` and `}`, and anything else is copied as it is.
 
 For example, `grep -o '{v}: {n}' '{n} = {v}' f` prints each assignment in `f` backwards, and `replace -x '{last}, {first}' '{first} {last}' names` swaps names around.  Quote patterns, since mash globs unquoted `*`, `?`, and `[` and breaks arguments on spaces.  `grep` exits with 0 if it found a line, 1 if not, or 2 on an error.
+
+### Finding files (`find`)
+
+`find` walks each directory tree, visiting each directory before its contents and the entries of a directory in sorted order, and prints the path of every entry for which the expression is true.  The expression is made of:
+
+| Primary | True when |
+|---|---|
+| `-name pattern` | The entry's name matches a glob pattern (`-iname` ignores case) |
+| `-path pattern` | The path, as printed, matches a glob pattern (`-ipath` ignores case) |
+| `-type f`, `-type d` | The entry is a file, or a directory |
+| `-empty` | The entry is an empty file, or a directory with nothing in it |
+| `-print` | Always: prints the path |
+| `-prune` | Always: doesn't descend into this directory |
+
+Combine them with `!` or `-not`, `-a` or `-and` (or just put them side by side), and `-o` or `-or`, from highest precedence to lowest; group them with `\(` and `\)` (escaped or quoted, as mash doesn't do subshells).  If there is no `-print`, each entry the whole expression selects is printed.  `-maxdepth n` and `-mindepth n` limit how many levels below the starting paths are shown, wherever they appear.  In find's glob patterns, `*` and `?` match `/` and a leading `.` too, and `\` escapes a character.  Quote patterns, or mash will expand them first.  For example, `find . -name .git -prune -o -name '*.ms' -print` lists scripts outside `.git` directories.  `find` exits with 1 if a path couldn't be read, or 2 for a bad expression.
 
 ### Other Details
 
