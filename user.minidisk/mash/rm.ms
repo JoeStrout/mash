@@ -112,7 +112,7 @@ runUnitTests = function
 	assertEqual refusalReason("/usr/", "/usr"), "refusing to remove a disk root"
 
 	if errorCount == 0 then
-		print "All tests passed.  Huzzah!"
+		print "All tests passed."
 	else
 		print errorCount + " error" + "s" * (errorCount!=1) + " found."
 	end if

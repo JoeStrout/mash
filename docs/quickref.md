@@ -78,11 +78,18 @@ Aliases are limited to a simple list of words, with no operators.  They replace 
 |---|---|
 | `echo [-n] args...` | Print arguments; `-n` omits the line break |
 | `cat [file...]` | Print files, or stdin when no files (or `-`) are given |
+| `head [-n count] [file...]` | Print the first 10 (or `count`) lines.  `-n -3` prints all but the last 3 |
+| `tail [-n count] [file...]` | Print the last 10 (or `count`) lines.  `-n +3` prints from line 3 on |
+| `sort [-fnru] [file...]` | Sort lines.  `-f` ignores case, `-n` compares leading numbers, `-r` reverses, `-u` drops repeated lines |
+| `wc [-lwc] [file...]` | Count lines, words, and characters (all three by default) |
+| `clear` | Clear the screen |
 | `ls [-la1] [path...]` | List files.  `-l` long format, `-a` show hidden files, `-1` one per line (the default when piped) |
 | `mkdir [-p] dir...` | Make directories.  `-p` makes missing parents too, and allows existing directories |
 | `cp [-rn] src... dest` | Copy files.  `-r` copies directories recursively, `-n` never overwrites |
 | `mv [-n] src... dest` | Move or rename files and directories.  `-n` never overwrites |
 | `rm [-rf] path...` | Remove files.  `-r` removes directories recursively, `-f` ignores missing paths |
+
+Commands that read text take stdin when given no files, or a file named `-`.  `head -5` is short for `head -n 5` (likewise `tail -5` and `tail +5`).  With several files, `head` and `tail` put a `==> name <==` header before each, and `wc` adds a total.  `sort` compares by character code, so `B` sorts before `a` (as with `LC_ALL=C`).  `wc -c` counts a line break after every line.
 
 With `cp` and `mv`, a `dest` that is an existing directory receives each `src` under its own name; with more than one `src`, it must be a directory.  An existing file at the destination is replaced without asking, unless you use `-n`: then anything already there is skipped silently (but `cp -rn` still copies new files into existing directories).  `rm` refuses to remove `.`, `..`, or a disk root such as `/usr`.
 
@@ -104,7 +111,7 @@ end function
 - `ctx.stdoutIsTerminal` is true when output goes straight to the screen.
 - `ctx.shell` gives access to the shell's state.
 - `parseOptions(args, spec, usage)` parses options getopt-style (see below).
-- `mash/.fileUtil.ms` has shared path helpers (`absPath`, `baseName`, `joinPath`, `isDir`, `isWithin`, `pathPrefixes`, `errorText`).  To call them directly, put this line at the top of your command:
+- `mash/.fileUtil.ms` has shared helpers (`absPath`, `baseName`, `joinPath`, `isDir`, `isWithin`, `pathPrefixes`, `errorText`, and `inputLines` for reading a file operand or stdin).  To call them directly, put this line at the top of your command:
   `import ".fileUtil"; for kv in locals[".fileUtil"]; locals[kv.key] = @kv.value; end for`
 
 ### Options

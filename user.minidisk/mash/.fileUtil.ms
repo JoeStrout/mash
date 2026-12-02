@@ -75,6 +75,23 @@ isWithin = function(path, dir, curDir=null)
 	return path == dir or path.indexOf(dir + "/") == 0
 end function
 
+// Read input for a command that takes file operands: path "-" means
+// stdin (an empty list if there is none).  Callers usually treat an
+// empty operand list as ["-"].
+inputLines = function(path, stdin)
+	"Return the lines of the file at path (or stdin, for -), or an error message string."
+	if path == "-" then
+		if stdin == null then return []
+		return stdin
+	end if
+	info = file.info(path)
+	if info == null then return "No such file or directory"
+	if info.isDirectory then return "Is a directory"
+	lines = file.readLines(path)
+	if not lines isa list then return "could not read file"
+	return lines
+end function
+
 //----------------------------------------------------------------------
 // Unit tests (run when you load & run this script directly).
 runUnitTests = function
@@ -123,8 +140,13 @@ runUnitTests = function
 	assertEqual isWithin("/usr/a/x", "a", "/usr"), true
 	assertEqual isWithin("a", "..", "/usr/x"), true
 
+	assertEqual inputLines("-", null), []
+	assertEqual inputLines("-", ["x"]), ["x"]
+	assertEqual inputLines("/no/such/file", null), "No such file or directory"
+	assertEqual inputLines(file.curdir, null), "Is a directory"
+
 	if errorCount == 0 then
-		print "All tests passed.  Huzzah!"
+		print "All tests passed."
 	else
 		print errorCount + " error" + "s" * (errorCount!=1) + " found."
 	end if

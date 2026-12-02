@@ -201,7 +201,7 @@ runUnitTests = function
 	  "   7  2025-06-30 08:00  b"]
 
 	if errorCount == 0 then
-		print "All tests passed.  Huzzah!"
+		print "All tests passed."
 	else
 		print errorCount + " error" + "s" * (errorCount!=1) + " found."
 	end if
