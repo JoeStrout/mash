@@ -439,6 +439,10 @@ builtins.set = function(shell, args, ctx)
 		ctx.printErr "set: invalid variable name: " + args[0]
 		return 1
 	end if
+	if specialVars.hasIndex(args[0]) then
+		ctx.printErr "set: " + args[0] + ": read-only variable"
+		return 1
+	end if
 	shell.vars[args[0]] = args[1:].join(" ")
 	return 0
 end function
@@ -658,9 +662,28 @@ end function
 
 // Variables and expansion.
 
+// Special variables are computed each time they're expanded, and can't
+// be set.  Each is a function(shell) that returns the value (a string),
+// or an ExpandError to stop the command.
+specialVars = {}
+specialVars["?"] = function(shell)
+	return str(shell.lastStatus)
+end function
+// $findFile pops up Mini Micro's file dialog, and expands to the absolute
+// path of the selected file, e.g. view $findFile.  Cancel skips the command.
+specialVars.findFile = function(shell)
+	if not globals.hasIndex("findFile") then return ExpandError.Make("$findFile: requires Mini Micro")
+	path = globals.findFile
+	if not path then return ExpandError.Make("$findFile: cancelled")
+	return path
+end function
+
 Shell.getVar = function(name)
-	"Return the value of the given variable, converted to a string if it's a scalar."
-	if name == "?" then return str(self.lastStatus)
+	"Return the value of the given variable (a string if it's a scalar), or an ExpandError."
+	if specialVars.hasIndex(name) then
+		f = @specialVars[name]
+		return f(self)
+	end if
 	if not self.vars.hasIndex(name) then return ""
 	value = self.vars[name]
 	if value isa list or value isa map then return value
@@ -679,6 +702,7 @@ Shell.expandWord = function(word)
 	for p in word.parts
 		if p isa mash_lexer.Var then
 			value = self.getVar(p.text)
+			if value isa ExpandError then return value
 			if not value isa string then
 				return ExpandError.Make("$" + p.text + ": cannot expand a list or map")
 			end if
@@ -985,6 +1009,7 @@ runUnitTests = function
 	TerminalOut = outer.TerminalOut
 	compileGlob = @outer.compileGlob
 	parseOptionsCore = @outer.parseOptionsCore
+	ExpandError = outer.ExpandError
 	LF = outer.LF
 
 	errorCount = 0
@@ -1400,6 +1425,19 @@ runUnitTests = function
 	assertEqual run("unset x greeting; args $x$greeting").out, [""]
 	r = run("set 1bad v")
 	assertEqual [r.status, r.err], [1, ["set: invalid variable name: 1bad"]]
+	r = run("set findFile x")
+	assertEqual [r.status, r.err], [1, ["set: findFile: read-only variable"]]
+	specialVars.testPick = function(shell); return "picked " + shell.lastStatus; end function
+	specialVars.testFail = function(shell); return ExpandError.Make("$testFail: cancelled"); end function
+	assertEqual run("false; args ""<$testPick>""").out, ["<picked 1>"]
+	r = run("args a $testFail; echo next")
+	assertEqual [r.status, r.out, r.err], [0, ["next"], ["mash: $testFail: cancelled"]]
+	specialVars.remove "testPick"
+	specialVars.remove "testFail"
+	if not globals.hasIndex("findFile") then
+		r = run("args $findFile")
+		assertEqual [r.status, r.err], [1, ["mash: $findFile: requires Mini Micro"]]
+	end if
 	sh.vars = {"b": 2, "a": "one"}
 	assertEqual run("set").out, ["a=one", "b=2"]
 	assertEqual run("set >vars.txt").out, []
