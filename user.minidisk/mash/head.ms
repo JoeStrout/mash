@@ -1,8 +1,8 @@
 // Print the first lines of files.
-// Usage: head [-n count] [file ...]
+// Usage: `head [-n count] [file ...]`
 //   -n count: print the first count lines (default 10); with a negative
-//             count, such as -n -3, print all but the last 3 lines
-// "head -5" is short for "head -n 5".  With no files, or a file named -,
+//             count, such as `-n -3`, print all but the last 3 lines
+// `head -5` is short for `head -n 5`.  With no files, or a file named `-`,
 // reads stdin.  With more than one file, each starts with a header line.
 
 USAGE = "head [-n count] [file ...]"

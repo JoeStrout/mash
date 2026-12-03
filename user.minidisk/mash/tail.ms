@@ -1,8 +1,8 @@
 // Print the last lines of files.
-// Usage: tail [-n count] [file ...]
+// Usage: `tail [-n count] [file ...]`
 //   -n count: print the last count lines (default 10); with a count
-//             starting with +, such as -n +3, print from line 3 on
-// "tail -5" is short for "tail -n 5".  With no files, or a file named -,
+//             starting with +, such as `-n +3`, print from line 3 on
+// `tail -5` is short for `tail -n 5`.  With no files, or a file named `-`,
 // reads stdin.  With more than one file, each starts with a header line.
 
 USAGE = "tail [-n count] [file ...]"

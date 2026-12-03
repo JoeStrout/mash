@@ -1,9 +1,9 @@
 // Save the current directory on the directory stack, and change directory.
-// Usage: pushd [dir]
+// Usage: `pushd [dir]`
 // With dir, pushes the current directory onto the stack and changes to dir.
 // With no argument, swaps the current directory with the top of the stack,
-// so that repeated pushd toggles between two directories.  Then prints the
-// stack, as dirs does.  (See dirs.ms for where the stack is kept.)
+// so that repeated `pushd` toggles between two directories.  Then prints the
+// stack, as `dirs` does.  (See dirs.ms for where the stack is kept.)
 
 USAGE = "pushd [dir]"
 

@@ -1,5 +1,5 @@
 // Replace matches of a pattern with a filled-in template.
-// Usage: replace [-1iwx] pattern template [file ...]
+// Usage: `replace [-1iwx] pattern template [file ...]`
 //   -1: replace only the first match on each line
 //   -i: ignore case
 //   -w: write the result back to each file, instead of to stdout
@@ -8,9 +8,9 @@
 // the template is filled in from each match: {name} becomes the text
 // that field matched.  Lines with no match are passed through as they
 // are.  For example:
-//   replace 'colour' 'color' notes.txt
-//   replace -x '{last}, {first}' '{first} {last}' names.txt
-// With no files, or a file named -, reads stdin.  With -w, files are
+//   `replace 'colour' 'color' notes.txt`
+//   `replace -x '{last}, {first}' '{first} {last}' names.txt`
+// With no files, or a file named `-`, reads stdin.  With -w, files are
 // required, and each is rewritten only if something in it changed.
 
 USAGE = "replace [-1iwx] pattern template [file ...]"

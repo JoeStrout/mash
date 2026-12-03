@@ -1,6 +1,6 @@
 // Find files: walk directory trees, printing the paths that match an
 // expression.
-// Usage: find [path ...] [expression]
+// Usage: `find [path ...] [expression]`
 // With no paths, searches the current directory (".").  The expression
 // is made of these primaries:
 //   -name pattern    the entry's name matches a glob pattern
@@ -23,8 +23,8 @@
 // they appear.  Glob patterns use *, ?, and [...] as in mash, except that
 // * and ? also match "/" and a leading ".", and \ escapes a character.
 // Quote patterns, so mash doesn't expand them first.  For example:
-//   find /usr -name '*.ms'
-//   find . -name .git -prune -o -type f -print
+//   `find /usr -name '*.ms'`
+//   `find . -name .git -prune -o -type f -print`
 // Entries in each directory are visited in sorted order, each directory
 // before its contents.  Exit status is 0, or 1 if any path could not be
 // read, or 2 for a bad expression.

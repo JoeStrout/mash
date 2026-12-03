@@ -555,6 +555,7 @@ Shell.aliases = null	// aliases (name -> map with value string and its words)
 Shell.lastStatus = 0	// status of the most recent command, i.e. $?
 Shell.done = false		// set to true by the exit command
 Shell.exitStatus = 0
+Shell.builtins = builtins	// built-in commands (name -> function), e.g. for help
 
 Shell.Make = function
 	noob = new self

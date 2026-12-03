@@ -80,6 +80,7 @@ Aliases are limited to a simple list of words, with no operators.  They replace 
 
 | Command | Description |
 |---|---|
+| `help [topic]` | With no topic (or `topics`), list the commands and other help topics.  With one, show help on that mash topic (`syntax`, `quoting`, `variables`, `globs`, `aliases`, `writing`), or command, or else Mini Micro's help on it (`help files`) |
 | `echo [-n] args...` | Print arguments; `-n` omits the line break |
 | `cat [file...]` | Print files, or stdin when no files (or `-`) are given |
 | `head [-n count] [file...]` | Print the first 10 (or `count`) lines.  `-n -3` prints all but the last 3 |
@@ -155,6 +156,7 @@ end function
 - `ctx.stdin` is a list of input lines, or `null` when nothing is piped or redirected.
 - `ctx.stdoutIsTerminal` is true when output goes straight to the screen.
 - `ctx.shell` gives access to the shell's state.
+- `help mycmd` shows the comment lines (`//`) at the top of the file, so start it with a description and usage line.  Text in backticks there is shown in another color (as in Mini Micro's `help`), for things to type.  Or define a `help` function (no parameters), and `help mycmd` calls that instead.
 - `parseOptions(args, spec, usage)` parses options getopt-style (see below).
 - `mash/.fileUtil.ms` has shared helpers (`absPath`, `baseName`, `joinPath`, `isDir`, `isWithin`, `pathPrefixes`, `errorText`, and `inputLines` for reading a file operand or stdin).  To call them directly, put this line at the top of your command:
   `import ".fileUtil"; for kv in locals[".fileUtil"]; locals[kv.key] = @kv.value; end for`

@@ -1,6 +1,6 @@
 // Move (rename) files and directories.
-// Usage: mv [-n] source dest
-//        mv [-n] source ... dir
+// Usage: `mv [-n] source dest`
+//        `mv [-n] source ... dir`
 //   -n: never overwrite: skip any source whose destination already exists
 // If dest is an existing directory, each source is moved into it, under
 // the same name.  An existing file at the destination is replaced,

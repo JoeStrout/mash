@@ -1,10 +1,10 @@
 // Count lines, words, and characters.
-// Usage: wc [-lwc] [file ...]
+// Usage: `wc [-lwc] [file ...]`
 //   -l: count lines
 //   -w: count words (runs of characters other than spaces and tabs)
 //   -c: count characters, including the line break after each line
 // With none of -l, -w, -c, prints all three (in that order).  With no
-// files, or a file named -, reads stdin.  With more than one file, also
+// files, or a file named `-`, reads stdin.  With more than one file, also
 // prints a total.
 
 USAGE = "wc [-lwc] [file ...]"

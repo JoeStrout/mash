@@ -1,12 +1,12 @@
 // Sort lines of text.
-// Usage: sort [-fnru] [file ...]
+// Usage: `sort [-fnru] [file ...]`
 //   -f: fold case (ignore the difference between upper and lower case)
 //   -n: numeric: compare by the number at the start of each line
 //   -r: reverse the order
 //   -u: unique: output only the first of each run of equal lines
 // Lines are compared by character code (so "B" sorts before "a").  Lines
 // that are equal under -f or -n are compared as plain text to break the
-// tie.  With no files, or a file named -, reads stdin; with several
+// tie.  With no files, or a file named `-`, reads stdin; with several
 // files, sorts all their lines together.
 
 USAGE = "sort [-fnru] [file ...]"

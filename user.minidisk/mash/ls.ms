@@ -1,5 +1,5 @@
 // List directory contents.
-// Usage: ls [-la1] [path ...]
+// Usage: `ls [-la1] [path ...]`
 //   -l: long format: size, modification date, and name
 //   -a: include hidden entries (names starting with ".")
 //   -1: one name per line (the default when output is not to the screen)

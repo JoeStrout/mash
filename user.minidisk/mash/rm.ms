@@ -1,9 +1,9 @@
 // Remove files and directories.
-// Usage: rm [-rf] path ...
+// Usage: `rm [-rf] path ...`
 //   -r: remove directories and everything in them (-R works too)
 //   -f: ignore paths that don't exist, and don't complain about
 //       missing operands
-// For safety, rm refuses to remove ".", "..", "/", or a disk root
+// For safety, `rm` refuses to remove ".", "..", "/", or a disk root
 // such as /usr.
 
 USAGE = "rm [-rf] path ..."

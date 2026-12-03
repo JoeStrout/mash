@@ -1,5 +1,5 @@
 // Make directories.
-// Usage: mkdir [-p] dir ...
+// Usage: `mkdir [-p] dir ...`
 //   -p: create any missing parent directories too, and don't complain
 //       if a directory already exists
 

@@ -1,6 +1,6 @@
 // Clear the screen.
-// Usage: clear
-// In Mini Micro, this resets all displays (like MiniScript's clear), and
+// Usage: `clear`
+// In Mini Micro, this resets all displays (like MiniScript's `clear`), and
 // puts the cursor at the top.  Elsewhere, it sends the ANSI escape codes
 // that clear a terminal.  It does nothing when output is redirected.
 

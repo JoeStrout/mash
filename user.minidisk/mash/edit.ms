@@ -1,6 +1,6 @@
 // Edit a MiniScript program in the Mini Micro code editor.
-// Usage: edit [file]
-// Passes straight through to Mini Micro's edit function: with a file, it
+// Usage: `edit [file]`
+// Passes straight through to Mini Micro's `edit` function: with a file, it
 // loads that file (adding .ms if needed) as the current program, and with
 // none, it edits the current program.  Requires Mini Micro.
 

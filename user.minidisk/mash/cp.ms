@@ -1,6 +1,6 @@
 // Copy files and directories.
-// Usage: cp [-rn] source dest
-//        cp [-rn] source ... dir
+// Usage: `cp [-rn] source dest`
+//        `cp [-rn] source ... dir`
 //   -r: copy directories and everything in them (-R works too)
 //   -n: never overwrite: skip any file that already exists at the
 //       destination (while still copying into existing directories)

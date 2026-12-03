@@ -1,8 +1,8 @@
 // Return to the directory on top of the directory stack.
-// Usage: popd
+// Usage: `popd`
 // Removes the top directory from the stack and changes to it, then prints
-// the stack, as dirs does.  If that directory no longer exists, it is still
-// removed (so it can't block the rest of the stack), and popd reports an
+// the stack, as `dirs` does.  If that directory no longer exists, it is still
+// removed (so it can't block the rest of the stack), and `popd` reports an
 // error.  (See dirs.ms for where the stack is kept.)
 
 USAGE = "popd"

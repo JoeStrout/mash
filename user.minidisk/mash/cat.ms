@@ -1,6 +1,6 @@
 // Read the given text file(s) and write to stdout.
-// Usage: cat [file ...]
-// With no files, or a file named -, copies stdin to stdout.
+// Usage: `cat [file ...]`
+// With no files, or a file named `-`, copies stdin to stdout.
 
 import ".fileUtil"; for kv in locals[".fileUtil"]; locals[kv.key] = @kv.value; end for
 

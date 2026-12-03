@@ -1,10 +1,10 @@
 // Print the directory stack.
-// Usage: dirs
-// Prints the current directory, then the directories saved by pushd, from
-// the most recent (the one popd would return to) to the oldest.
+// Usage: `dirs`
+// Prints the current directory, then the directories saved by `pushd`, from
+// the most recent (the one `popd` would return to) to the oldest.
 //
-// This is also the module that keeps the stack, for pushd and popd, which
-// import it.  The stack is a list in env.dirStack, with its top (the most
+// This is also the module that keeps the stack, for `pushd` and `popd`, which
+// import it.  The stack is a list in `env.dirStack`, with its top (the most
 // recently pushed directory) at the end.
 
 USAGE = "dirs"

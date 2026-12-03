@@ -1,5 +1,5 @@
 // Print lines that match a pattern.
-// Usage: grep [-cilnvx] [-o template] pattern [file ...]
+// Usage: `grep [-cilnvx] [-o template] pattern [file ...]`
 //   -c: print only a count of matching lines
 //   -i: ignore case
 //   -l: print only the names of files with a matching line
@@ -11,9 +11,9 @@
 // The pattern is text with {fields}, as described in .pattern.ms: a
 // field matches any run of characters, and {name} captures that text
 // for use in the template.  For example:
-//   grep 'foo{}.txt' list            lines containing foo, then .txt
-//   grep -o '{v}: {n}' '{n} = {v}' f  show each assignment backwards
-// With no files, or a file named -, reads stdin.  With more than one
+//   `grep 'foo{}.txt' list`            lines containing foo, then .txt
+//   `grep -o '{v}: {n}' '{n} = {v}' f`  show each assignment backwards
+// With no files, or a file named `-`, reads stdin.  With more than one
 // file, each line starts with its file name.  Exit status is 0 if any
 // line was selected, 1 if none, or 2 on an error.
 

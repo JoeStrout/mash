@@ -1,5 +1,5 @@
 // Echo our arguments to stdout.
-// Usage: echo [-n] [arg ...]
+// Usage: `echo [-n] [arg ...]`
 //   -n: do not end the output with a line break
 
 main = function(args, ctx)

@@ -1,6 +1,6 @@
 // View files: pictures, text, or sounds.
-// Usage: view file ...
-// Passes each file, one at a time, to Mini Micro's view function, which
+// Usage: `view file ...`
+// Passes each file, one at a time, to Mini Micro's `view` function, which
 // shows a picture (png, jpg), pages through a text file (txt, ms, md,
 // json, grfon, tsv), or plays a sound (wav, ogg).  Requires Mini Micro.
 
