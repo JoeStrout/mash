@@ -78,11 +78,11 @@ topics.aliases = [
 	"`dir /usr` runs `ls -la /usr`.  Its value must be a simple list of",
 	"words (no `|`, `;`, and so on).  An alias may use the command it",
 	"shadows (`alias ls='ls -1'`).  Quote or escape the name (`\ls`) to",
-	"skip the alias.  Aliases are not yet saved between sessions."]
+	"skip the alias.  Aliases are not saved between sessions."]
 topics.writing = [
 	"Writing a command:",
 	"Each external command is a MiniScript file named after it, in one",
-	"of the directories in `env.mashPaths` (by default /usr/mash, then",
+	"of the directories in `env.mash.paths` (by default /usr/mash, then",
 	"/sys/mash).  For example, /usr/mash/hello.ms could be:",
 	"",
 	"   `main = function(args, ctx)`",
@@ -154,13 +154,13 @@ builtinNames = function(shell)
 end function
 
 commandNames = function(shell)
-	"Return the sorted names of all commands: built-ins, and scripts in env.mashPaths."
+	"Return the sorted names of all commands: built-ins, and scripts in env.mash.paths."
 	found = {}
 	for name in builtinNames(shell)
 		found[name] = true
 	end for
-	if env.hasIndex("mashPaths") then
-		for dir in env.mashPaths
+	if env.hasIndex("mash") and env.mash isa map and env.mash.hasIndex("paths") then
+		for dir in env.mash.paths
 			names = shell.children(dir)
 			if names == null then continue
 			for name in names
@@ -460,7 +460,7 @@ runUnitTests = function
 		if self.files.hasIndex(path) then return self.files[path]
 	end function
 	shell.findCommand = function(name)
-		for dir in env.mashPaths
+		for dir in env.mash.paths
 			path = dir + "/" + name + ".ms"
 			if self.files.hasIndex(path) then return path
 		end for
@@ -490,9 +490,9 @@ runUnitTests = function
 		return [status, out, err]
 	end function
 
-	savedPaths = null
-	if env.hasIndex("mashPaths") then savedPaths = env.mashPaths
-	env.mashPaths = ["/m1", "/m2", "/nowhere"]
+	savedMash = null
+	if env.hasIndex("mash") then savedMash = env.mash
+	env.mash = {"paths": ["/m1", "/m2", "/nowhere"]}
 
 	assertEqual commandNames(shell), ["bar", "bare", "cd", "foo", "zap"]
 	r = run([])
@@ -542,7 +542,7 @@ runUnitTests = function
 	assertEqual run(["files"]), [1, [], ["help: no help available for files"]]
 	if hadHelp then globals.help = @savedHelp
 
-	if savedPaths == null then env.remove "mashPaths" else env.mashPaths = savedPaths
+	if savedMash == null then env.remove "mash" else env.mash = savedMash
 
 	if errorCount == 0 then
 		print "All tests passed."

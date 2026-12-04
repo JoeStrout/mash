@@ -2,8 +2,8 @@
 // Usage: `run [file]`
 // Passes straight through to Mini Micro's `run` function: with a file, it
 // loads that file (adding .ms if needed) as the current program, and with
-// none, it runs the current program.  The program replaces mash, so when
-// it ends you're back at the MiniScript prompt.  Requires Mini Micro.
+// none, it runs the current program.  The program replaces mash; when it
+// ends, Mini Micro starts mash again, as its shell.  Requires Mini Micro.
 
 USAGE = "run [file]"
 

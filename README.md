@@ -12,9 +12,9 @@ In that case, **mash** is for you.
 
 ## Status
 
-**mash** is functional (as described in the [QuickRef](docs/quickref.md)), but has to be run manually; it does not yet install itself as a shell (unlike the `desktop` and `lcars` demos that come with Mini Micro).
+**mash** is functional (as described in the [QuickRef](docs/quickref.md)), but has to be started manually.  Once running, it sets itself as Mini Micro's shell (`env.shell`, unless another shell is already set), so you return to it after running a program.  If you want to boot directly into **mash**, add `run "mash"` to your `startup.ms` fiile.
 
-It works in Mini Micro 1.x, and *mostly* works in command-line MiniScript (you'd just need to change the mashPaths variable, but if you're using command-line MiniScript, you already have a preferred shell to your file system, so I'm not sure why you would bother).
+It works in Mini Micro 1.x, and also in command-line MiniScript: run `miniscript mash.ms` from the `user.minidisk` folder.  (If you're using command-line MiniScript, you probably already have a preferred shell, but this is handy for testing.)  Commands that need Mini Micro, like `edit` and `view`, don't work there.
 
 It should work in [Mini Micro 2](https://github.com/JoeStrout/MiniMicro2/) as well, but that's still under active development.  We'll convert this project over to MM2 as soon as that is ready for serious use.
 

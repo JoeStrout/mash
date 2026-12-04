@@ -13,7 +13,7 @@ main = function(args, ctx)
 	if not ctx.stdoutIsTerminal then return 0
 	if globals.hasIndex("clear") then
 		globals.clear
-	else if globals.hasIndex("text") then
+	else if globals.hasIndex("text") and text.hasIndex("clear") then
 		text.clear
 	else
 		print char(27) + "[2J" + char(27) + "[H", ""

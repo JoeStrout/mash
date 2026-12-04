@@ -6,6 +6,23 @@ What works in mash today, for readers who already know bash.
 
 Run `mash.ms` from `/usr`, e.g. `cd "/usr"; run "mash"`.  Type `exit` to quit.
 
+Unless another shell is already set, mash makes itself Mini Micro's shell (`env.shell`), so that when a program you `run` ends, you come back to mash.
+
+mash also works in command-line MiniScript: `miniscript path/to/mash.ms`.  It finds its commands in the `mash` folder next to `mash.ms`.  There, `edit`, `run`, `view`, and `$findFile` report that they need Mini Micro; colors are ignored; and `more` asks you to press Return (or type `q` and Return) instead of a single key.
+
+### Settings
+
+mash keeps its settings in `env.mash`, which it fills in with defaults the first time it runs.  Change them from MiniScript (e.g. in a startup script) to customize mash:
+
+| Setting | Meaning |
+|---|---|
+| `env.mash.paths` | Directories searched for commands (default `["/usr/mash", "/sys/mash"]`; on the command line, the `mash` folder next to `mash.ms` and next to `miniscript`) |
+| `env.mash.aliases` | Aliases, as a map from name to value (both strings); default `{"dir": "ls -la"}` |
+| `env.mash.promptColor` | Color of the prompt |
+| `env.mash.commandColor` | Color of the commands you type |
+
+Since these live in `env`, they last until Mini Micro restarts, even if you quit and restart mash.
+
 ## Commands
 
 | Syntax | Meaning |
@@ -74,7 +91,7 @@ Run `mash.ms` from `/usr`, e.g. `cd "/usr"; run "mash"`.  Type `exit` to quit.
 | `unalias name...` | Remove aliases |
 | `which name...` | Show whether each name is an alias, a built-in, or a command file |
 
-Aliases are limited to a simple list of words, with no operators.  They replace only the first word of a command, so they can rename a command and add arguments (`alias dir='ls -la'`).  An alias may use the command it shadows (`alias ls='ls -1'`) or another alias.  Quote or escape the name (`\ls`) to skip the alias.  Aliases are not yet saved between sessions.
+Aliases are limited to a simple list of words, with no operators.  They replace only the first word of a command, so they can rename a command and add arguments (`alias dir='ls -la'`).  An alias may use the command it shadows (`alias ls='ls -1'`) or another alias.  Quote or escape the name (`\ls`) to skip the alias.  Aliases are kept in `env.mash.aliases` (see Settings), so they survive quitting and restarting mash, but they are not saved to disk.  `dir` is defined (as `ls -la`) by default.
 
 ## Other commands
 
@@ -86,12 +103,13 @@ Aliases are limited to a simple list of words, with no operators.  They replace 
 | `head [-n count] [file...]` | Print the first 10 (or `count`) lines.  `-n -3` prints all but the last 3 |
 | `tail [-n count] [file...]` | Print the last 10 (or `count`) lines.  `-n +3` prints from line 3 on |
 | `sort [-fnru] [file...]` | Sort lines.  `-f` ignores case, `-n` compares leading numbers, `-r` reverses, `-u` drops repeated lines |
+| `more [file...]` | Show text a screenful at a time, using Mini Micro's `pageThrough`: space or Return for the next screen, `q` or Esc to quit.  Long lines are cut off at the screen edge.  When piped or redirected, just copies its input |
 | `wc [-lwc] [file...]` | Count lines, words, and characters (all three by default) |
 | `grep [-cilnvx] [-o template] pattern [file...]` | Print lines matching a pattern (see below).  `-c` count, `-i` ignore case, `-l` file names only, `-n` line numbers, `-v` non-matching lines, `-x` whole lines only, `-o` print the filled-in template for each match |
 | `replace [-1iwx] pattern template [file...]` | Replace each match with the filled-in template; other lines pass through.  `-1` first match per line only, `-w` write back to the files |
 | `clear` | Clear the screen |
 | `edit [file]` | Open the Mini Micro code editor on `file`, or on the current program |
-| `run [file]` | Run `file`, or the current program.  It replaces mash, so when it ends you're at the MiniScript prompt |
+| `run [file]` | Run `file`, or the current program.  It replaces mash; when it ends, you're back in mash (via `env.shell`) |
 | `view file...` | View each file in turn: show a picture, page through text, or play a sound |
 | `ls [-la1] [path...]` | List files.  `-l` long format, `-a` show hidden files, `-1` one per line (the default when piped) |
 | `mkdir [-p] dir...` | Make directories.  `-p` makes missing parents too, and allows existing directories |
@@ -139,7 +157,7 @@ Combine them with `!` or `-not`, `-a` or `-and` (or just put them side by side),
 
 With `cp` and `mv`, a `dest` that is an existing directory receives each `src` under its own name; with more than one `src`, it must be a directory.  An existing file at the destination is replaced without asking, unless you use `-n`: then anything already there is skipped silently (but `cp -rn` still copies new files into existing directories).  `rm` refuses to remove `.`, `..`, or a disk root such as `/usr`.
 
-Other commands are MiniScript files in the directories of `env.mashPaths` (by default `/usr/mash`, then `/sys/mash`).  A name containing `/` is run as a path, with `.ms` added if needed.  A command not found gives status 127.
+Other commands are MiniScript files in the directories of `env.mash.paths` (by default `/usr/mash`, then `/sys/mash`).  A name containing `/` is run as a path, with `.ms` added if needed.  A command not found gives status 127.
 
 ## Writing a command
 

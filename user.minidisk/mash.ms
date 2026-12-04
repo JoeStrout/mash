@@ -6,7 +6,7 @@
 //   import "mash"; mash.runUnitTests
 //
 // Each external command is a MiniScript file named after the command
-// (e.g. echo.ms) in one of the directories in env.mashPaths.  It must
+// (e.g. echo.ms) in one of the directories in env.mash.paths.  It must
 // define a main function, which mash calls with the (expanded) arguments
 // after the command name, and a Context:
 //
@@ -45,10 +45,41 @@ LF = char(10)
 CR = char(13)
 realPrint = @print
 
-// Start by setting up the search path, if not already set.
-if not env.hasIndex("mashPaths") then
-	env.mashPaths = ["/usr/mash", "/sys/mash"]
+if version.hostName != "Mini Micro" then
+	// Stub out the handful of Mini Micro-isms that this code uses,
+	// so that it can work on command-line or other environments too.
+	color = {}
+	color.white = "#FFFFFF"
+	color.black = "#000000"
+	color.red = "#FF0000"
+	color.lerp = function(a,b); return a; end function
+	text = {}
+	text.color = color.white
+	text.backColor = color.black
+	_sourceFile = ""
 end if
+
+// Start by setting up mash options, if not already set.
+if not env.hasIndex("mash") or not env.mash isa map then env.mash = {}
+if not env.mash.hasIndex("paths") then
+	if version.hostName == "Mini Micro" then
+		env.mash.paths = ["/usr/mash", "/sys/mash"]
+	else
+		env.mash.paths = [file.child(env.MS_SCRIPT_DIR, "mash"),
+		  file.child(env.MS_EXE_DIR, "mash")]
+		env.MS_IMPORT_PATH = join(env.mash.paths, ":") + ":" + env.MS_IMPORT_PATH
+	end if
+end if
+if not env.mash.hasIndex("promptColor") then
+	env.mash.promptColor = color.lerp(text.color, text.backColor)
+end if
+if not env.mash.hasIndex("commandColor") then
+	env.mash.commandColor = color.lerp(text.color, color.white)
+end if
+if not env.mash.hasIndex("aliases") then env.mash.aliases = {"dir":"ls -la"}
+
+// And then set mash as the shell, if no shell is already set.
+if not env.hasIndex("shell") or not env.shell then env.shell = _sourceFile
 
 //----------------------------------------------------------------------
 // Output streams.  Each has write(s, delimiter), which works like print,
@@ -482,10 +513,10 @@ end function
 builtins.alias = function(shell, args, ctx)
 	"Define aliases (alias name=value ...), show them (alias name ...), or list all (alias)."
 	if not args then
-		names = shell.aliases.indexes
+		names = env.mash.aliases.indexes
 		names.sort
 		for name in names
-			ctx.print "alias " + name + "=" + quoteForDisplay(shell.aliases[name].value)
+			ctx.print "alias " + name + "=" + quoteForDisplay(env.mash.aliases[name])
 		end for
 		return 0
 	end if
@@ -493,8 +524,8 @@ builtins.alias = function(shell, args, ctx)
 	for arg in args
 		eq = arg.indexOf("=")
 		if eq == null then
-			if shell.aliases.hasIndex(arg) then
-				ctx.print "alias " + arg + "=" + quoteForDisplay(shell.aliases[arg].value)
+			if env.mash.aliases.hasIndex(arg) then
+				ctx.print "alias " + arg + "=" + quoteForDisplay(env.mash.aliases[arg])
 			else
 				ctx.printErr "alias: " + arg + ": not found"
 				status = 1
@@ -503,7 +534,7 @@ builtins.alias = function(shell, args, ctx)
 		end if
 		name = arg[:eq]
 		value = arg[eq+1:]
-		err = shell.setAlias(name, value)
+		err = setAlias(name, value)
 		if err then
 			ctx.printErr "alias: " + err
 			status = 1
@@ -516,8 +547,8 @@ builtins.unalias = function(shell, args, ctx)
 	"Remove the given alias(es)."
 	status = 0
 	for name in args
-		if shell.aliases.hasIndex(name) then
-			shell.aliases.remove name
+		if env.mash.aliases.hasIndex(name) then
+			env.mash.aliases.remove name
 		else
 			ctx.printErr "unalias: " + name + ": not found"
 			status = 1
@@ -530,8 +561,8 @@ builtins.which = function(shell, args, ctx)
 	"Show what each given command name refers to: an alias, built-in, or file."
 	status = 0
 	for name in args
-		if shell.aliases.hasIndex(name) then
-			ctx.print name + ": aliased to " + quoteForDisplay(shell.aliases[name].value)
+		if env.mash.aliases.hasIndex(name) then
+			ctx.print name + ": aliased to " + quoteForDisplay(env.mash.aliases[name])
 		else if builtins.hasIndex(name) then
 			ctx.print name + ": mash built-in"
 		else
@@ -551,7 +582,6 @@ end function
 // Shell: the shell state and executor.
 Shell = {}
 Shell.vars = null		// shell variables (name -> value)
-Shell.aliases = null	// aliases (name -> map with value string and its words)
 Shell.lastStatus = 0	// status of the most recent command, i.e. $?
 Shell.done = false		// set to true by the exit command
 Shell.exitStatus = 0
@@ -560,20 +590,18 @@ Shell.builtins = builtins	// built-in commands (name -> function), e.g. for help
 Shell.Make = function
 	noob = new self
 	noob.vars = {"HOME": "/usr"}
-	noob.aliases = {}
 	return noob
 end function
 
-// Aliases.
+// Aliases.  These are stored in env.mash.aliases as a simple map from
+// name to value (both strings), and the value is lexed into words each
+// time the alias is applied.
 
-Shell.setAlias = function(name, value)
-	"Define an alias; return an error message, or null on success."
-	if not name or name.indexOf("/") != null or name.indexOf(" ") != null then
-		return "invalid alias name: " + name
-	end if
-	tokens = mash_lexer.lex(value)
+aliasWords = function(name, value)
+	"Lex an alias value into a list of Words; return that, or an error message."
+	if not value isa string then return name + ": alias value must be a string"
 	words = []
-	for tok in tokens
+	for tok in mash_lexer.lex(value)
 		if tok isa mash_lexer.Word then
 			words.push tok
 		else if tok isa mash_lexer.LexError then
@@ -583,7 +611,17 @@ Shell.setAlias = function(name, value)
 		end if
 	end for
 	if not words then return name + ": alias value is empty"
-	self.aliases[name] = {"value": value, "words": words}
+	return words
+end function
+
+setAlias = function(name, value)
+	"Define an alias; return an error message, or null on success."
+	if not name or name.indexOf("/") != null or name.indexOf(" ") != null then
+		return "invalid alias name: " + name
+	end if
+	words = aliasWords(name, value)
+	if words isa string then return words
+	env.mash.aliases[name] = value
 	return null
 end function
 
@@ -598,14 +636,18 @@ end function
 // Replace the first word with its alias value, repeatedly (so one alias
 // can refer to another), but using each alias at most once, so that an
 // alias can refer to a command of the same name, e.g. alias ls='ls -l'.
-Shell.applyAliases = function(words)
-	"Return the given list of words, with any alias expanded."
+// Since env.mash.aliases can be changed directly, a value may be invalid;
+// in that case, return an error message (string) instead.
+applyAliases = function(words)
+	"Return the given list of words with any alias expanded, or an error message."
 	used = {}
 	while words
 		name = plainWordText(words[0])
-		if name == null or not self.aliases.hasIndex(name) or used.hasIndex(name) then break
+		if name == null or not env.mash.aliases.hasIndex(name) or used.hasIndex(name) then break
 		used[name] = true
-		words = self.aliases[name].words + words[1:]
+		aw = aliasWords(name, env.mash.aliases[name])
+		if aw isa string then return "alias " + aw
+		words = aw + words[1:]
 	end while
 	return words
 end function
@@ -842,7 +884,7 @@ Shell.findCommand = function(name)
 		if self.fileExists(path) then return path
 		return null
 	end if
-	for dir in env.mashPaths
+	for dir in env.mash.paths
 		path = file.child(dir, name + ".ms")
 		if self.fileExists(path) then return path
 	end for
@@ -931,8 +973,10 @@ end function
 // and invoke it.  Any redirection failure skips the invocation.
 Shell.runCommandInner = function(cmd, io)
 	"Expand, redirect, and invoke a Command node, returning its exit status."
+	words = applyAliases(cmd.words)
+	if words isa string then return self.fail(io, words)
 	args = []
-	for w in self.applyAliases(cmd.words)
+	for w in words
 		r = self.expandWord(w)
 		if r isa ExpandError then return self.fail(io, r.message)
 		args += r
@@ -1004,7 +1048,12 @@ Shell.repl = function
 	"Run the interactive read-execute loop until the exit command."
 	io = IO.Make(null, new TerminalOut, new TerminalErr)
 	while not self.done
-		src = input(self.prompt)
+		tc = text.color
+		text.color = env.mash.promptColor
+		print self.prompt, ""
+		text.color = env.mash.commandColor
+		src = input
+		text.color = tc
 		result = mash_parser.parse(src)
 		while result.status == mash_parser.ParseResult.INCOMPLETE
 			src += LF + input("> ")
@@ -1187,8 +1236,10 @@ runUnitTests = function
 	end function
 
 	sh = null
+	savedAliases = env.mash.aliases	// (restored at the end)
 	reset = function
 		outer.sh = TestShell.Make
+		env.mash.aliases = {}
 		sh.files = {}
 		sh.dirs = {}	// directory path -> list of entry names
 		sh.dirs["/"] = ["usr", "sys"]
@@ -1514,19 +1565,24 @@ runUnitTests = function
 	assertEqual [r.status, r.err], [1, ["alias: dir: not found"]]
 	r = run("alias bad='ls | cat' ok=ls")
 	assertEqual [r.status, r.err], [1, ["alias: bad: alias value must be a simple command (no operators)"]]
-	assertEqual sh.aliases.hasIndex("ok"), true
+	assertEqual env.mash.aliases.ok, "ls"	// stored as a plain string
 	assertEqual run("alias empty=").err, ["alias: empty: alias value is empty"]
 	assertEqual run("alias a/b=ls").err, ["alias: invalid alias name: a/b"]
 	assertEqual run("alias =ls").err, ["alias: invalid alias name: "]
 	assertEqual run("alias 'unterminated=echo ""x'").status, 1
-	sh.aliases = {}
+	env.mash.aliases = {}
 	assertEqual run("alias q=""echo it's""").err, ["alias: q: unterminated single quote"]
 	run "alias q=""echo \""it's\"""" dir='ls -la'"
 	assertEqual run("q").out, ["it's"]
 	assertEqual run("alias").out, ["alias dir='ls -la'", "alias q='echo ""it'\''s""'"]
 	assertEqual run("alias dir").out, ["alias dir='ls -la'"]
 	r = run("unalias dir nope")
-	assertEqual [r.status, r.err, sh.aliases.indexes], [1, ["unalias: nope: not found"], ["q"]]
+	assertEqual [r.status, r.err, env.mash.aliases.indexes], [1, ["unalias: nope: not found"], ["q"]]
+	env.mash.aliases.bad = "args | args"	// invalid values set directly
+	env.mash.aliases.num = 42
+	r = run("bad x")
+	assertEqual [r.status, r.err], [1, ["mash: alias bad: alias value must be a simple command (no operators)"]]
+	assertEqual run("num").err, ["mash: alias num: alias value must be a string"]
 
 	// which
 	reset
@@ -1535,6 +1591,8 @@ runUnitTests = function
 	assertEqual r.out, ["dir: aliased to 'ls -la'", "cd: mash built-in", "/fake/echo.ms"]
 	assertEqual [r.status, r.err], [1, ["which: nope: not found"]]
 	assertEqual run("which which").out, ["which: mash built-in"]
+
+	env.mash.aliases = savedAliases
 
 	if errorCount == 0 then
 		print "All tests passed."
